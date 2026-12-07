@@ -56,7 +56,7 @@ dist/
 SSLGuard_Project_Proposal_Revised.pdf
 create_sample_data.py
 create_favicon.py
-logo.png
+/logo.png
 
 # Keep but ignore contents
 instance/*
