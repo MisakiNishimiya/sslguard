@@ -25,4 +25,4 @@ COPY . .
 EXPOSE 8080
 
 # Run gunicorn
-CMD gunicorn wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+CMD gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
