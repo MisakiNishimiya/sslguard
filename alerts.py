@@ -83,7 +83,8 @@ Please renew the certificate before expiry.
                         email_sent=True,
                         email_sent_at=datetime.utcnow()
                     )
-                    # Log would be saved by scheduler context
+                    from models import db
+                    db.session.add(alert)
     
     def _handle_chain_alerts(self, domain, scan):
         """Send alert if chain validation fails"""
@@ -121,6 +122,8 @@ Action Required:
                 email_sent=True,
                 email_sent_at=datetime.utcnow()
             )
+            from models import db
+            db.session.add(alert)
     
     def _handle_hostname_alerts(self, domain, scan):
         """Send alert if hostname validation fails"""
@@ -159,6 +162,8 @@ Action Required:
                 email_sent=True,
                 email_sent_at=datetime.utcnow()
             )
+            from models import db
+            db.session.add(alert)
     
     def _send_email(self, subject, message):
         """Send email alert"""
@@ -189,42 +194,29 @@ Action Required:
 
 
 def get_dashboard_alerts(domain):
-    """Get current alerts for dashboard display"""
+    """Get current alerts for dashboard display - only show non-obvious issues"""
     alerts = []
     latest_scan = domain.get_latest_scan()
     
-    if not latest_scan:
+    if not latest_scan or latest_scan.error:
         return alerts
     
-    # Expiry alert
-    if latest_scan.expiry_status == 'Expired':
-        alerts.append({
-            'type': 'danger',
-            'message': 'Certificate has expired',
-            'icon': '⚠️'
-        })
-    elif latest_scan.expiry_status == 'Expiring Soon':
-        days = (latest_scan.valid_to - datetime.utcnow()).days
+    # Only show chain and hostname alerts (expiry info is already in Status & Days columns)
+    
+    # Chain alert - only if there's an actual issue
+    if latest_scan.chain_status not in ['Valid', 'Complete', None]:
         alerts.append({
             'type': 'warning',
-            'message': f'Certificate expires in {days} days',
-            'icon': '⚠️'
+            'message': f'Chain: {latest_scan.chain_status}',
+            'icon': 'link-45deg'
         })
     
-    # Chain alert
-    if latest_scan.chain_status != 'Valid':
+    # Hostname alert - only if hostname doesn't match
+    if latest_scan.hostname_valid is False:  # Explicitly check False, not just falsy
         alerts.append({
             'type': 'danger',
-            'message': f'Chain validation issue: {latest_scan.chain_status}',
-            'icon': '🔗'
-        })
-    
-    # Hostname alert
-    if not latest_scan.hostname_valid:
-        alerts.append({
-            'type': 'danger',
-            'message': 'Hostname does not match certificate',
-            'icon': '🔐'
+            'message': 'Hostname mismatch',
+            'icon': 'shield-slash'
         })
     
     return alerts

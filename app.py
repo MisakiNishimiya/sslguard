@@ -143,7 +143,8 @@ def dashboard():
                 'issuer_short': 'Unknown',
                 'issuer_full': 'Unknown',
                 'last_scanned': None,
-                'error_message': None
+                'error_message': None,
+                'alerts': []
             })
         elif latest_scan.error:
             # Scan error
@@ -160,7 +161,8 @@ def dashboard():
                 'issuer_short': 'Error',
                 'issuer_full': latest_scan.error,
                 'last_scanned': latest_scan.scan_time,
-                'error_message': latest_scan.error
+                'error_message': latest_scan.error,
+                'alerts': []
             })
         else:
             # Valid scan with certificate data
@@ -189,6 +191,9 @@ def dashboard():
             # Parse issuer
             issuer_short, issuer_full = parse_issuer_name(latest_scan.issuer)
             
+            # Get alerts for this domain
+            alerts = get_dashboard_alerts(domain)
+            
             domain_data.append({
                 'domain': domain,
                 'status': status,
@@ -201,7 +206,8 @@ def dashboard():
                 'issuer_short': issuer_short,
                 'issuer_full': issuer_full,
                 'last_scanned': latest_scan.scan_time,
-                'error_message': None
+                'error_message': None,
+                'alerts': alerts
             })
     
     # Sort: expired first, then by days (ascending), errors last
@@ -336,31 +342,45 @@ def delete_domain(domain_id):
 @login_required
 def scan_domain(domain_id):
     """Scan a single domain"""
-    if not current_user.is_admin():
-        return jsonify({'error': 'Unauthorized'}), 403
-    
-    domain = Domain.query.get_or_404(domain_id)
-    
-    # Run scanner
-    scanner = CertificateScanner(domain.hostname, domain.port)
-    scan_data = scanner.scan()
-    
-    # Save results
-    if scan_data:
-        scan = create_scan_record(domain_id, scan_data)
-        if scan:
+    try:
+        if not current_user.is_admin():
+            return jsonify({'error': 'Unauthorized'}), 403
+        
+        domain = Domain.query.get_or_404(domain_id)
+        
+        # Run scanner
+        scanner = CertificateScanner(domain.hostname, domain.port)
+        scan_data = scanner.scan()
+        
+        # Save results
+        if scan_data:
+            scan = create_scan_record(domain_id, scan_data)
+            if scan:
+                db.session.add(scan)
+        else:
+            scan = Scan(domain_id=domain_id, error=scanner.error)
             db.session.add(scan)
-    else:
-        scan = Scan(domain_id=domain_id, error=scanner.error)
-        db.session.add(scan)
+        
+        db.session.commit()
+        
+        # Try to check alerts (but don't fail if there's an issue)
+        try:
+            alert_manager = AlertManager()
+            alert_manager.check_and_send_alerts(domain)
+        except Exception as alert_error:
+            print(f"Alert check failed: {str(alert_error)}")
+            # Continue anyway - the scan succeeded
+        
+        return jsonify({'success': True})
     
-    db.session.commit()
-    
-    # Check alerts
-    alert_manager = AlertManager()
-    alert_manager.check_and_send_alerts(domain)
-    
-    return jsonify({'success': True})
+    except Exception as e:
+        # Log the error
+        print(f"Scan failed for domain {domain_id}: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        
+        # Return JSON error instead of letting Flask return HTML error page
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @app.route('/scan-all', methods=['POST'])
@@ -630,6 +650,9 @@ def not_found(error):
 @app.errorhandler(500)
 def internal_error(error):
     """500 error handler"""
+    # Check if this is an AJAX request
+    if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
     return render_template('error.html', error='Internal server error'), 500
 
 

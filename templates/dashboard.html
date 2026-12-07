@@ -126,6 +126,16 @@
                     <div class="text-muted-soft" style="font-size: 0.85rem;">
                         {{ item.domain.owner }}
                     </div>
+                    {# Display alerts if any #}
+                    {% if item.alerts %}
+                        <div class="mt-2">
+                            {% for alert in item.alerts %}
+                                <div class="alert alert-{{ alert.type }} alert-sm mb-1 py-1 px-2" style="font-size: 0.8rem;" role="alert">
+                                    <i class="bi bi-{{ alert.icon }}"></i> {{ alert.message }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </td>
                 <td>
                     {{ components.status_badge(item.status, label=item.status_label) }}
@@ -340,8 +350,19 @@
         btn.disabled = true;
         btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Scanning...';
         
-        fetch(`/domain/${domainId}/scan`, { method: 'POST' })
-            .then(response => response.json())
+        fetch(`/domain/${domainId}/scan`, { 
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.success) {
                     location.reload();
@@ -352,7 +373,7 @@
                 }
             })
             .catch(error => {
-                alert('Error: ' + error);
+                alert('Error: ' + error.message);
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
             });
