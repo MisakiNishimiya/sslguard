@@ -99,6 +99,9 @@
     <button class="btn btn-primary" onclick="scanAll()" id="scanAllBtn">
         <i class="bi bi-arrow-repeat"></i> Scan All Domains
     </button>
+    <button class="btn btn-secondary ms-2" onclick="addTestStatuses()" id="testStatusBtn">
+        <i class="bi bi-plus-circle"></i> Add Test Statuses
+    </button>
 </div>
 {% endif %}
 
@@ -423,6 +426,31 @@
                     location.reload();
                 } else {
                     alert('Scan failed: ' + (data.error || 'Unknown error'));
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            })
+            .catch(error => {
+                alert('Error: ' + error);
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            });
+    }
+    
+    function addTestStatuses() {
+        const btn = document.getElementById('testStatusBtn');
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Adding...';
+        
+        fetch('/admin/add-test-statuses', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Test statuses added! Refreshing...');
+                    location.reload();
+                } else {
+                    alert('Failed: ' + (data.error || 'Unknown error'));
                     btn.disabled = false;
                     btn.innerHTML = originalHtml;
                 }

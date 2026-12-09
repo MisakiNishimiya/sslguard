@@ -438,6 +438,72 @@ def scan_all():
     return jsonify({'success': True, 'scanned': len(domains)})
 
 
+@app.route('/admin/add-test-statuses', methods=['POST'])
+@login_required
+def add_test_statuses():
+    """Add test domains with Warning and Critical statuses for demo purposes"""
+    if not current_user.is_admin():
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    from datetime import timedelta
+    
+    # Test domain for WARNING status (20 days until expiry)
+    warning_domain = Domain.query.filter_by(hostname='warning-test.example.com').first()
+    if not warning_domain:
+        warning_domain = Domain(
+            hostname='warning-test.example.com',
+            port=443,
+            owner='Test Team'
+        )
+        db.session.add(warning_domain)
+        db.session.commit()
+    
+    # Create a scan with certificate expiring in 20 days
+    warning_scan = Scan(
+        domain_id=warning_domain.id,
+        scan_time=datetime.utcnow(),
+        subject='CN=warning-test.example.com',
+        issuer='CN=Test CA',
+        valid_from=datetime.utcnow() - timedelta(days=70),
+        valid_to=datetime.utcnow() + timedelta(days=20),  # 20 days from now
+        expiry_status='Expiring Soon',
+        chain_status='Valid',
+        hostname_valid=True,
+        fingerprint_sha256='test-fingerprint-warning'
+    )
+    db.session.add(warning_scan)
+    
+    # Test domain for CRITICAL status (5 days until expiry)
+    critical_domain = Domain.query.filter_by(hostname='critical-test.example.com').first()
+    if not critical_domain:
+        critical_domain = Domain(
+            hostname='critical-test.example.com',
+            port=443,
+            owner='Test Team'
+        )
+        db.session.add(critical_domain)
+        db.session.commit()
+    
+    # Create a scan with certificate expiring in 5 days
+    critical_scan = Scan(
+        domain_id=critical_domain.id,
+        scan_time=datetime.utcnow(),
+        subject='CN=critical-test.example.com',
+        issuer='CN=Test CA',
+        valid_from=datetime.utcnow() - timedelta(days=85),
+        valid_to=datetime.utcnow() + timedelta(days=5),  # 5 days from now
+        expiry_status='Expiring Soon',
+        chain_status='Valid',
+        hostname_valid=True,
+        fingerprint_sha256='test-fingerprint-critical'
+    )
+    db.session.add(critical_scan)
+    
+    db.session.commit()
+    
+    return jsonify({'success': True, 'message': 'Test statuses added successfully'})
+
+
 @app.route('/admin/fix-domains', methods=['GET', 'POST'])
 @login_required
 def fix_domains():
