@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% import "_macros.html" as components %}
+
+{% block title %}Fix Domains - SSLGuard{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div class="page-header-content">
+        <h1><i class="bi bi-tools"></i> Fix Demo Domains</h1>
+        <p class="page-subtitle">Replace fake demo domains with real scannable domains</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        
+        {# Problem explanation #}
+        <div class="alert alert-warning mb-4">
+            <h5><i class="bi bi-exclamation-triangle"></i> Issue Detected</h5>
+            <p class="mb-2">You have <strong>{{ fake_domains|length }} fake demo domains</strong> that cannot be scanned because they don't exist.</p>
+            <p class="mb-0">These domains show "DNS resolution failed" errors.</p>
+        </div>
+
+        {# Fake domains list #}
+        {% if fake_domains %}
+        <div class="card mb-4">
+            <div class="card-header bg-danger text-white">
+                <strong><i class="bi bi-x-circle"></i> Fake Domains to Remove ({{ fake_domains|length }})</strong>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    {% for domain in fake_domains %}
+                        <li class="mb-2">
+                            <i class="bi bi-trash text-danger"></i> 
+                            <strong>{{ domain.hostname }}</strong>:{{ domain.port }}
+                            <span class="text-muted">- {{ domain.owner }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        {# Real domains to add #}
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <strong><i class="bi bi-plus-circle"></i> Real Domains to Add (6)</strong>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i> 
+                        <strong>google.com:443</strong>
+                        <span class="badge bg-success ms-2">Valid Cert</span>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i> 
+                        <strong>github.com:443</strong>
+                        <span class="badge bg-success ms-2">Valid Cert</span>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i> 
+                        <strong>microsoft.com:443</strong>
+                        <span class="badge bg-success ms-2">Valid Cert</span>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-x-circle text-danger"></i> 
+                        <strong>expired.badssl.com:443</strong>
+                        <span class="badge bg-danger ms-2">Expired Cert</span>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-exclamation-circle text-warning"></i> 
+                        <strong>wrong.host.badssl.com:443</strong>
+                        <span class="badge bg-secondary ms-2">Test Domain</span>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-exclamation-circle text-warning"></i> 
+                        <strong>self-signed.badssl.com:443</strong>
+                        <span class="badge bg-secondary ms-2">Test Domain</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        {# Action button #}
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="card-title">Ready to Fix?</h5>
+                <p class="text-muted mb-4">
+                    This will delete all fake domains and add real ones that can be scanned.
+                    <br>All new domains will be automatically scanned.
+                </p>
+                
+                <form method="POST" action="{{ url_for('fix_domains') }}" id="fixForm">
+                    <button type="submit" class="btn btn-primary btn-lg" id="fixBtn">
+                        <i class="bi bi-tools"></i> Fix Domains Now
+                    </button>
+                </form>
+                
+                <div class="mt-3">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Cancel
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('fixForm').addEventListener('submit', function(e) {
+    const btn = document.getElementById('fixBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Fixing domains...';
+});
+</script>
+{% endblock %}

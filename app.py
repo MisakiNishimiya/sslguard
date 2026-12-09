@@ -438,6 +438,80 @@ def scan_all():
     return jsonify({'success': True, 'scanned': len(domains)})
 
 
+@app.route('/admin/fix-domains', methods=['GET', 'POST'])
+@login_required
+def fix_domains():
+    """One-click fix to replace fake domains with real ones"""
+    if not current_user.is_admin():
+        return redirect(url_for('dashboard'))
+    
+    if request.method == 'POST':
+        # Real domains to add
+        real_domains = [
+            {'hostname': 'google.com', 'port': 443, 'owner': 'Demo Team'},
+            {'hostname': 'github.com', 'port': 443, 'owner': 'Demo Team'},
+            {'hostname': 'microsoft.com', 'port': 443, 'owner': 'Demo Team'},
+            {'hostname': 'expired.badssl.com', 'port': 443, 'owner': 'Security Team'},
+            {'hostname': 'wrong.host.badssl.com', 'port': 443, 'owner': 'Security Team'},
+            {'hostname': 'self-signed.badssl.com', 'port': 443, 'owner': 'Security Team'},
+        ]
+        
+        # Remove fake domains
+        fake_domains = Domain.query.filter(
+            Domain.hostname.like('%-demo.example.com') | 
+            Domain.hostname.like('%youtube.com/aygf%')
+        ).all()
+        
+        removed_count = len(fake_domains)
+        for domain in fake_domains:
+            db.session.delete(domain)
+        
+        db.session.commit()
+        
+        # Add real domains
+        added_count = 0
+        for domain_data in real_domains:
+            existing = Domain.query.filter_by(
+                hostname=domain_data['hostname'], 
+                port=domain_data['port']
+            ).first()
+            
+            if not existing:
+                domain = Domain(**domain_data)
+                db.session.add(domain)
+                db.session.commit()
+                
+                # Auto-scan
+                try:
+                    scanner = CertificateScanner(domain.hostname, domain.port)
+                    scan_data = scanner.scan()
+                    
+                    if scan_data:
+                        scan = create_scan_record(domain.id, scan_data)
+                        if scan:
+                            db.session.add(scan)
+                    else:
+                        scan = Scan(domain_id=domain.id, error=scanner.error)
+                        db.session.add(scan)
+                    
+                    db.session.commit()
+                except:
+                    pass
+                
+                added_count += 1
+        
+        flash(f'Successfully removed {removed_count} fake domains and added {added_count} real domains!', 'success')
+        return redirect(url_for('dashboard'))
+    
+    # GET request - show confirmation page
+    fake_domains = Domain.query.filter(
+        Domain.hostname.like('%-demo.example.com') | 
+        Domain.hostname.like('%youtube.com/aygf%')
+    ).all()
+    
+    return render_template('fix_domains.html', fake_domains=fake_domains)
+
+
 # ============================================================================
 # SCAN HISTORY ROUTE
 # ============================================================================
