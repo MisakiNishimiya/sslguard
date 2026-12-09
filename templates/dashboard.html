@@ -108,7 +108,7 @@
     <thead class="table-dark">
         <tr>
             {{ components.sortable_th('domain', 'Domain', icon='globe') }}
-            <th>Status</th>
+            <th class="text-center">Status</th>
             {{ components.sortable_th('days', 'Days Until Expiry', default_sort=true) }}
             {{ components.th_responsive('Issued By', hide_mobile=true) }}
             {{ components.th_responsive('Last Scanned', hide_mobile=true) }}
@@ -137,7 +137,7 @@
                         </div>
                     {% endif %}
                 </td>
-                <td>
+                <td class="text-center">
                     {{ components.status_badge(item.status, label=item.status_label) }}
                 </td>
                 <td>
@@ -191,15 +191,46 @@
                                             <i class="bi bi-clock-history"></i> View History
                                         </a>
                                     </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ url_for('export_domain_csv', domain_id=item.domain.id) }}">
+                                            <i class="bi bi-file-earmark-spreadsheet"></i> Download CSV Report
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ url_for('export_domain_pdf', domain_id=item.domain.id) }}">
+                                            <i class="bi bi-file-earmark-pdf"></i> Download PDF Report
+                                        </a>
+                                    </li>
                                 </ul>
                             </div>
                         </div>
                     {% else %}
-                        <a href="{{ url_for('scan_history', domain_id=item.domain.id) }}" 
-                           class="btn btn-sm btn-outline-secondary"
-                           aria-label="View scan history for {{ item.domain.hostname }}">
-                            <i class="bi bi-clock-history"></i> History
-                        </a>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <a href="{{ url_for('scan_history', domain_id=item.domain.id) }}" 
+                               class="btn btn-outline-secondary"
+                               aria-label="View scan history for {{ item.domain.hostname }}">
+                                <i class="bi bi-clock-history"></i> History
+                            </a>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" 
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span class="visually-hidden">More actions</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="{{ url_for('export_domain_csv', domain_id=item.domain.id) }}">
+                                            <i class="bi bi-file-earmark-spreadsheet"></i> Download CSV Report
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ url_for('export_domain_pdf', domain_id=item.domain.id) }}">
+                                            <i class="bi bi-file-earmark-pdf"></i> Download PDF Report
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                     {% endif %}
                 </td>
             </tr>

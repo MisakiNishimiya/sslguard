@@ -9,11 +9,11 @@
     --color-primary: #003366;
     --color-secondary: #0066cc;
     --color-success: #28a745;
-    --color-warning: #f0ad4e;
+    --color-warning: #ffc107;
     --color-danger: #dc3545;
     --color-info: #17a2b8;
     --color-muted: #6c757d;
-    --color-critical: #d9534f;
+    --color-critical: #ff6b35;
     
     --color-text: #333;
     --color-text-muted: #6c757d;
@@ -158,6 +158,10 @@ body {
     padding: 0.4rem 0.65rem;
     font-weight: 500;
     font-size: var(--font-size-sm);
+    background: transparent !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .badge i {
@@ -165,33 +169,34 @@ body {
 }
 
 .badge.bg-success {
-    background-color: var(--color-success) !important;
-    color: white !important;
+    color: var(--color-success) !important;  /* Green */
 }
 
 .badge.bg-warning {
-    background-color: var(--color-warning) !important;
-    color: #000 !important;
+    color: #ffc107 !important;  /* Yellow for warning */
 }
 
 .badge.bg-danger {
-    background-color: var(--color-danger) !important;
-    color: white !important;
+    color: var(--color-danger) !important;  /* Red for expired */
 }
 
 .badge.bg-critical {
-    background-color: var(--color-critical) !important;
-    color: white !important;
+    color: #ff6b35 !important;  /* Orange for critical */
 }
 
 .badge.bg-secondary {
-    background-color: var(--color-muted) !important;
-    color: white !important;
+    color: var(--color-muted) !important;
 }
 
 .badge.bg-info {
-    background-color: var(--color-info) !important;
-    color: white !important;
+    color: var(--color-info) !important;
+}
+
+/* Center status column content */
+td .badge {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
 }
 
 /* Role badges */
@@ -315,10 +320,10 @@ body {
     line-height: 1;
 }
 
-.summary-card.expired .card-count { color: var(--color-danger); }
-.summary-card.critical .card-count { color: var(--color-critical); }
-.summary-card.warning .card-count { color: #c87e00; }
-.summary-card.valid .card-count { color: var(--color-success); }
+.summary-card.expired .card-count { color: var(--color-danger); }  /* Red */
+.summary-card.critical .card-count { color: var(--color-critical); }  /* Orange */
+.summary-card.warning .card-count { color: var(--color-warning); }  /* Yellow */
+.summary-card.valid .card-count { color: var(--color-success); }  /* Green */
 .summary-card.error .card-count { color: var(--color-muted); }
 
 /* ============================================================================
@@ -326,17 +331,17 @@ body {
    ============================================================================ */
 
 .days-expired {
-    color: var(--color-danger);
+    color: var(--color-danger);  /* Red */
     font-weight: 600;
 }
 
 .days-critical {
-    color: var(--color-critical);
+    color: var(--color-critical);  /* Orange */
     font-weight: 600;
 }
 
 .days-warning {
-    color: #c87e00;
+    color: var(--color-warning);  /* Yellow */
     font-weight: 600;
 }
 

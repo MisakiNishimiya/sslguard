@@ -274,6 +274,32 @@ def add_domain():
         db.session.add(domain)
         db.session.commit()
         
+        # Automatically scan the newly added domain
+        try:
+            scanner = CertificateScanner(domain.hostname, domain.port)
+            scan_data = scanner.scan()
+            
+            if scan_data:
+                scan = create_scan_record(domain.id, scan_data)
+                if scan:
+                    db.session.add(scan)
+            else:
+                scan = Scan(domain_id=domain.id, error=scanner.error)
+                db.session.add(scan)
+            
+            db.session.commit()
+            
+            # Try to check alerts (but don't fail if there's an issue)
+            try:
+                alert_manager = AlertManager()
+                alert_manager.check_and_send_alerts(domain)
+            except Exception as alert_error:
+                print(f"Alert check failed: {str(alert_error)}")
+                # Continue anyway - the domain was added successfully
+        except Exception as scan_error:
+            print(f"Initial scan failed for new domain {domain.hostname}: {str(scan_error)}")
+            # Continue anyway - the domain was added, just scan failed
+        
         return redirect(url_for('domains'))
     
     return render_template('add_domain.html')
@@ -476,6 +502,50 @@ def export_pdf():
         mimetype='application/pdf',
         as_attachment=True,
         download_name=f'sslguard_report_{datetime.utcnow().strftime("%Y%m%d_%H%M%S")}.pdf'
+    )
+
+
+@app.route('/domain/<int:domain_id>/report/csv')
+@login_required
+def export_domain_csv(domain_id):
+    """Export individual domain report as CSV"""
+    if not current_user.is_viewer():
+        return redirect(url_for('login'))
+    
+    domain = Domain.query.get_or_404(domain_id)
+    generator = ReportGenerator()
+    csv_data = generator.generate_domain_csv_report(domain_id)
+    
+    if not csv_data:
+        return render_template('error.html', error='Domain not found'), 404
+    
+    return send_file(
+        io.BytesIO(csv_data.encode()),
+        mimetype='text/csv',
+        as_attachment=True,
+        download_name=f'sslguard_{domain.hostname}_{datetime.utcnow().strftime("%Y%m%d_%H%M%S")}.csv'
+    )
+
+
+@app.route('/domain/<int:domain_id>/report/pdf')
+@login_required
+def export_domain_pdf(domain_id):
+    """Export individual domain report as PDF"""
+    if not current_user.is_viewer():
+        return redirect(url_for('login'))
+    
+    domain = Domain.query.get_or_404(domain_id)
+    generator = ReportGenerator()
+    pdf_data = generator.generate_domain_pdf_report(domain_id)
+    
+    if not pdf_data:
+        return render_template('error.html', error='Domain not found'), 404
+    
+    return send_file(
+        io.BytesIO(pdf_data),
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=f'sslguard_{domain.hostname}_{datetime.utcnow().strftime("%Y%m%d_%H%M%S")}.pdf'
     )
 
 
